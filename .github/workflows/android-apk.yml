@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-apk
+    paths:
+      - 'buildozer.spec'
+      - 'musicmeta/main.py'
+      - 'musicmeta/ui_kivy/**'
+      - 'musicmeta/android_manifest_extra.xml'
+      - 'musicmeta/src/**'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  build-apk:
+    name: Buildozer debug APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk python3-pip python3-venv \
+            autoconf automake libtool pkg-config zlib1g-dev \
+            libncurses5-dev libncursesw5-dev cmake libffi-dev \
+            libssl-dev libltdl-dev
+          # libtinfo5 在 22.04 上是可选包，装不上也不影响主流程
+          sudo apt-get install -y libtinfo5 || true
+
+      - name: Install buildozer
+        run: |
+          python3 -m pip install --upgrade pip setuptools wheel
+          python3 -m pip install --user "cython==0.29.36" buildozer
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          python3 -m buildozer --version || buildozer --version
+
+      - name: Cache buildozer global directory
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-global-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-global-${{ runner.os }}-
+
+      - name: Cache project build directory
+        uses: actions/cache@v4
+        with:
+          path: .buildozer
+          key: buildozer-project-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}-${{ github.sha }}
+          restore-keys: |
+            buildozer-project-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}-
+
+      - name: Build debug APK
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          yes | buildozer -v android debug 2>&1 | tee buildozer.log
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: musicmeta-apk
+          path: bin/*.apk
+          if-no-files-found: warn
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildozer-log
+          path: buildozer.log
+          if-no-files-found: ignore

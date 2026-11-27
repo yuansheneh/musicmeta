@@ -10,7 +10,10 @@ from PIL import Image
 import io
 
 from mutagen import File as MutagenFile, FileType, MutagenError
-from mutagen.id3 import ID3, APIC, USLT, COMM
+from mutagen.id3 import (
+    ID3, APIC, USLT, COMM,
+    TIT2, TPE1, TALB, TPE2, TCOM, TPE3, TPE4, TCON, TDRC, TRCK, TPOS, TBPM,
+)
 from mutagen.flac import Picture
 from mutagen.mp4 import MP4Cover
 
@@ -512,34 +515,42 @@ class AudioLoader:
         tags = audio.tags
         
         # 保存文本标签
+        # 注意：mutagen 的 ID3 只接受 Frame 对象，直接赋 str 会抛
+        # TypeError: '<value>' not a Frame instance
         if metadata.title:
-            tags['TIT2'] = metadata.title
+            tags['TIT2'] = TIT2(encoding=3, text=metadata.title)
         if metadata.artist:
-            tags['TPE1'] = metadata.artist
+            tags['TPE1'] = TPE1(encoding=3, text=metadata.artist)
         if metadata.album:
-            tags['TALB'] = metadata.album
+            tags['TALB'] = TALB(encoding=3, text=metadata.album)
         if metadata.album_artist:
-            tags['TPE2'] = metadata.album_artist
+            tags['TPE2'] = TPE2(encoding=3, text=metadata.album_artist)
         if metadata.composer:
-            tags['TCOM'] = metadata.composer
+            tags['TCOM'] = TCOM(encoding=3, text=metadata.composer)
         if metadata.conductor:
-            tags['TPE3'] = metadata.conductor
+            tags['TPE3'] = TPE3(encoding=3, text=metadata.conductor)
         if metadata.remixer:
-            tags['TPE4'] = metadata.remixer
+            tags['TPE4'] = TPE4(encoding=3, text=metadata.remixer)
         if metadata.genre:
-            tags['TCON'] = metadata.genre
+            tags['TCON'] = TCON(encoding=3, text=metadata.genre)
         if metadata.comment:
-            tags['COMM'] = metadata.comment
+            tags['COMM'] = COMM(encoding=3, lang='eng', desc='', text=metadata.comment)
         if metadata.year:
-            tags['TDRC'] = str(metadata.year)
+            tags['TDRC'] = TDRC(encoding=3, text=str(metadata.year))
         if metadata.track_number:
-            tags['TRCK'] = self.tag_mapper.format_track(metadata.track_number, metadata.track_total)
+            tags['TRCK'] = TRCK(
+                encoding=3,
+                text=self.tag_mapper.format_track(metadata.track_number, metadata.track_total),
+            )
         if metadata.disc_number:
-            tags['TPOS'] = self.tag_mapper.format_disc(metadata.disc_number, metadata.disc_total)
+            tags['TPOS'] = TPOS(
+                encoding=3,
+                text=self.tag_mapper.format_disc(metadata.disc_number, metadata.disc_total),
+            )
         if metadata.lyrics:
-            tags['USLT'] = metadata.lyrics
+            tags['USLT'] = USLT(encoding=3, lang='eng', desc='', text=metadata.lyrics)
         if metadata.bpm:
-            tags['TBPM'] = str(int(metadata.bpm))
+            tags['TBPM'] = TBPM(encoding=3, text=str(int(metadata.bpm)))
         
         # 保存封面
         if metadata.cover_art:

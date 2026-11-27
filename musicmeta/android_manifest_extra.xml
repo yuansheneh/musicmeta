@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  额外权限声明，由 buildozer 的 android.extra_manifest_xml 注入到 <manifest> 内。
+
+  MANAGE_EXTERNAL_STORAGE：Android 11+ 读写共享存储里音频文件的标签所必需。
+  这类权限不会自动授予，需要用户在系统设置里手动开启（应用内「授权」按钮会跳转过去）。
+  READ_MEDIA_AUDIO / READ_MEDIA_IMAGES：Android 13+ 的细粒度媒体读取权限。
+-->
+<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+<uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
