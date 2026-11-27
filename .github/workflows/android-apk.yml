@@ -23,11 +23,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Ubuntu 22.04 预装的是 JDK 11，而 Android Gradle Plugin 需要 17。
+      # setup-java 会同时设置 JAVA_HOME 和 PATH，比 apt 装 openjdk-17 更可靠。
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip openjdk-17-jdk python3-pip python3-venv \
+            git zip unzip python3-pip python3-venv \
             autoconf automake libtool pkg-config zlib1g-dev \
             libncurses5-dev libncursesw5-dev cmake libffi-dev \
             libssl-dev libltdl-dev
@@ -39,7 +47,13 @@ jobs:
           python3 -m pip install --upgrade pip setuptools wheel
           python3 -m pip install --user "cython==0.29.36" buildozer
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          python3 -m buildozer --version || buildozer --version
+
+      - name: Verify toolchain
+        run: |
+          java -version 2>&1
+          echo "JAVA_HOME=$JAVA_HOME"
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer --version
 
       - name: Cache buildozer global directory
         uses: actions/cache@v4
@@ -57,18 +71,21 @@ jobs:
           restore-keys: |
             buildozer-project-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}-
 
+      # 用 pipefail 保证 buildozer 失败时这一步真的失败，
+      # 否则 tee 会把非零退出码吃掉，任务显示绿色却没有 APK。
       - name: Build debug APK
+        shell: bash
         run: |
+          set -o pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          yes | buildozer -v android debug 2>&1 | tee buildozer.log
+          buildozer -v android debug 2>&1 | tee buildozer.log
 
       - name: Upload APK
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: musicmeta-apk
           path: bin/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Upload build log
         if: failure()
