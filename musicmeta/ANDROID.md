@@ -31,7 +31,18 @@ gh workflow run "Build Android APK"
 # 或者直接推到 android-apk 分支，会自动触发
 ```
 
-产物在 Actions 页面的 `musicmeta-apk` artifact 里，文件名形如 `musicmeta-1.0.0-arm64-v8a_armeabi-v7a-debug.apk`。
+产物在 Actions 页面的 `musicmeta-apk` artifact 里，文件名是 `musicmeta-1.0.0-arm64-v8a-debug.apk`（约 22.6 MB）。
+
+## 已验证内容（构建产物层面）
+
+- APK 结构合法：`AndroidManifest.xml`、5 个 dex、14 个 arm64 原生库
+- 原生库含 SDL2 / SDL2_ttf / freetype / libpython3.14 / libpybundle
+- 依赖已打包：Kivy 2.3.1、mutagen 1.48.1、Pillow 11.3.0
+- 应用代码已打包：`main.py`、`ui_kivy/`、`src/core/`
+- `MANAGE_EXTERNAL_STORAGE` 权限确实写进了 manifest
+
+**未验证**：没有在真实 Android 设备上运行过，界面渲染、中文字体、权限流程需要你装机确认。
+
 
 本机构建：buildozer 只能在 Linux 跑，Windows 请用 WSL 或 Docker。
 
